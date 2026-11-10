@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.png binary
+*.wasm binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+firmware/lib/ink/src/ink/fonts.gen.cpp linguist-generated
+api/src/guide.gen.ts linguist-generated
+api/pnpm-lock.yaml linguist-generated
+api/src/kit/** linguist-vendored

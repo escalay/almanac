@@ -1,0 +1,9 @@
+.DS_Store
+node_modules/
+.wrangler/
+.dev.vars
+.pio/
+.vscode/
+firmware/.build/
+# Built by firmware/tools/export_web.py; published with the setup page, not with the source
+web/firmware/
