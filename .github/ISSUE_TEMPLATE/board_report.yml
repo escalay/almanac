@@ -1,0 +1,26 @@
+name: Board report
+description: You ran Almanac on a board, or want one supported
+labels: [board]
+body:
+  - type: input
+    id: board
+    attributes:
+      label: Board
+      description: Maker and product name, with a link to the product page.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: This is
+      options:
+        - A report from a board listed as "builds, not yet run"
+        - A request for a new board
+        - A port I am working on
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What the panel shows
+      description: Attach a photo. For a request, link the maker's example code and schematic if they exist.

@@ -1,0 +1,28 @@
+name: Bug report
+description: Something draws wrong, answers wrong or does not start
+labels: [bug]
+body:
+  - type: dropdown
+    id: part
+    attributes:
+      label: Part
+      options: [Firmware, API, Setup page]
+    validations:
+      required: true
+  - type: input
+    id: board
+    attributes:
+      label: Board and firmware version
+      description: For firmware and setup-page reports. The setup page shows both after Connect.
+      placeholder: waveshare-esp32s3-rlcd-4-2, 0.2.1
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+      description: A photo of the panel helps more than a description. For the API, include the request URL and the answer.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
