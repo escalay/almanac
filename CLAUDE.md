@@ -1,0 +1,3 @@
+# Almanac
+
+@AGENTS.md

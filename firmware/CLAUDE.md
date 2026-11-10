@@ -1,0 +1,3 @@
+# Almanac firmware
+
+@AGENTS.md
