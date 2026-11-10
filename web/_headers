@@ -1,0 +1,4 @@
+/firmware/*
+  Cache-Control: no-cache
+/ink.wasm
+  Cache-Control: no-cache

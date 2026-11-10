@@ -1,0 +1,42 @@
+[
+  {
+    "id": "waveshare-esp32s3-rlcd-4-2",
+    "name": "Waveshare ESP32-S3-RLCD-4.2",
+    "kind": "4.2\" reflective LCD",
+    "panel": [
+      400,
+      300
+    ],
+    "manifest": "firmware/waveshare-esp32s3-rlcd-4-2/manifest.json"
+  },
+  {
+    "id": "seeed-xiao-epaper-7-5",
+    "name": "Seeed Studio XIAO 7.5\" ePaper Panel",
+    "kind": "7.5\" e-paper",
+    "panel": [
+      800,
+      480
+    ],
+    "manifest": null
+  },
+  {
+    "id": "waveshare-epaper-5-83",
+    "name": "Waveshare 5.83\" e-Paper",
+    "kind": "5.8\" e-paper",
+    "panel": [
+      648,
+      480
+    ],
+    "manifest": null
+  },
+  {
+    "id": "waveshare-esp32s3-touch-lcd-4",
+    "name": "Waveshare ESP32-S3-Touch-LCD-4",
+    "kind": "4\" square LCD",
+    "panel": [
+      480,
+      480
+    ],
+    "manifest": null
+  }
+]

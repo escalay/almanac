@@ -1,0 +1,11 @@
+// The setup page on Cloudflare Workers static assets: flasher, configurer and live preview. No code runs.
+// firmware/ here is git-ignored: run firmware/tools/export_web.py before deploying or Install has nothing to flash.
+// account_id and the route are the maintainer's: change both to deploy your own copy.
+{
+  "name": "almanac-web",
+  "account_id": "8767944cf017742f142dba58aea8858d",
+  "compatibility_date": "2026-11-07",
+  "workers_dev": false,
+  "assets": { "directory": "." },
+  "routes": [{ "pattern": "almanac-setup.aaho.cloud", "custom_domain": true }]
+}
