@@ -1,0 +1,19 @@
+// Almanac on Cloudflare Workers. No secrets and no database: the only bindings are the rate limiter below and the
+// variables in .dev.vars for local runs (git-ignored; copy .dev.vars.example).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "almanac-api",
+  "main": "src/worker.ts",
+  "account_id": "8767944cf017742f142dba58aea8858d",
+  "compatibility_date": "2026-11-07",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  // Invocation logs would record each request's URL (lat, lon, city) and client address: off. console.* still logs.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  "routes": [{ "pattern": "almanac.aaho.cloud", "custom_domain": true }],
+  // WAVESHARE_REFERRAL: the query string of the Waveshare affiliate link (`key=value`); empty means plain buy links.
+  "vars": { "PUBLIC_HOST": "almanac.aaho.cloud", "WAVESHARE_REFERRAL": "" },
+  // Per client address, counted in memory at the edge; src/app.ts RATE_LIMIT mirrors these numbers.
+  // namespace_id is any integer unique within the account: nothing is created for it.
+  "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "4201", "simple": { "limit": 60, "period": 60 } }]
+}

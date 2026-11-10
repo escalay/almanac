@@ -1,0 +1,5 @@
+# Local variables for `wrangler dev`: copy to .dev.vars (git-ignored). There are no secrets.
+PUBLIC_HOST="localhost"
+# Used only when a request carries no Cloudflare location (request.cf): lat,lon,zone[,city[,country]].
+# Without it such a request is answered 400 asking for lat and lon.
+DEV_PLACE="52.52,13.405,Europe/Berlin,Berlin,DE"

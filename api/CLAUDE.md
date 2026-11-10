@@ -1,0 +1,3 @@
+# Almanac API
+
+@AGENTS.md

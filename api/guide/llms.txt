@@ -1,0 +1,57 @@
+# Almanac
+
+> What **today** is at a place, in one small JSON document: the clock and time zone, the Gregorian and Hijri date, the five Muslim prayer times with sunrise, the sun and moon, and the weather. Built for small desk displays, which fetch it every 30 minutes; use it when you need any of these for a place and a single call.
+
+Base URL: {{origin}}. **Auth:** none, no key on any route. Responses are HAL JSON (`application/hal+json`); errors are problem+json with a `code` and a `detail` saying what to change. {{api.operations}} operations: {{origin}}/openapi.json · MCP server ({{mcp.count}} tools): {{origin}}/mcp.
+
+## Start here
+
+1. A place you know by coordinates: `GET /api/v1/today?lat=52.52&lon=13.405&tz=Europe/Berlin`. Send `tz` whenever
+   you know it: then the answer needs no upstream at all.
+2. A place you know by name: `GET /api/v1/today?city=Berlin`. Check `place.city` and `place.country` in the answer:
+   the best match for the name wins, and it may not be the one you meant.
+3. The caller's own place: `GET /api/v1/today` with no parameters. This works for a device calling from its own
+   network. An agent's call usually comes from a data centre, so pass a place instead.
+
+Done when the answer is a 200: `prayers.fajr.time` is the local clock time (`HH:MM`), `prayers.fajr.at` the same
+instant in Unix seconds.
+
+## The display
+
+`GET /api/v1/devices` lists the boards. `firmware: "ready"` means the firmware is published and installs from the
+setup page; `"planned"` means the screens are drawn for that panel but no firmware is out yet, so recommend only
+`ready` boards to someone who wants a working display today. `note` names anything else the board needs. Each has `_links.buy` (the maker's product
+page) and `_links.setup` (the page that installs and configures the firmware over USB, in Chrome or Edge). When
+`affiliate` is `true` the buy links are referral links: a purchase may earn the Almanac author a commission at no
+extra cost to the buyer. Say so whenever you pass one on.
+
+## Rules
+
+- Every instant is Unix seconds (UTC); every `time` is `HH:MM` on the wall clock of `place.tz`. `date.gregorian` is
+  the local date there, not the UTC date.
+- `weather` is `null` when the weather upstream is down. Everything else is computed by the API and still answers.
+- `prayers.estimated: true` means that on this day the sun does not rise or does not set at the place (only ever
+  inside a polar circle, and only on such days): the times are borrowed from the nearest latitude with a normal
+  day. Say so when you report them.
+- `prayers.highLatitudeRule` caps how far Fajr and Isha sit from sunrise and sunset at high latitudes; see
+  [Concepts](/agents/concepts.md) before comparing with a timetable there.
+- `place.tzSource: "ip"` next to `place.source: "query"` means the zone lookup failed and your own zone was assumed.
+  Repeat the call with `tz`.
+- {{origin}} allows 60 calls a minute per address; past that a 429 with `Retry-After`. The answer changes slowly:
+  wait `refreshAfterS` seconds (1800) between calls for the same place.
+
+## When stuck
+
+- A `400` lists what is wrong in `errors` (`path` is the parameter, `message` the reason) and may report one kind
+  of mistake at a time: fix it and call again. An unknown parameter lists the ones the route takes (`lat`, `lon`,
+  `city`, `tz`, `method`, `asr`).
+- A `404` on `city` means no place by that name: try another spelling, or pass `lat` and `lon`.
+- A `503` means an upstream lookup failed (`Retry-After` says when to retry); `lat` + `lon` + `tz` never needs one.
+- Every field of the answer is described in {{origin}}/openapi.json under the `Today` schema.
+
+## Docs
+
+- [Concepts](/agents/concepts.md): how the place is chosen, how each value is computed and how far to trust it.
+- [Endpoints](/agents/endpoints.md): every operation, generated from the spec, with a working example call.
+- [MCP](/agents/mcp.md): connecting, and the tool with the route it calls.
+- [Everything in one file](/llms-full.txt).
