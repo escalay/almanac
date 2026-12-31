@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { createApp, TOOLS } from '../src/app.js'
 import { FEATURES } from '../src/features/index.js'
 import { guideFiles, guideModuleSource } from '../src/kit/index.js'
-import { guideGaps, guideRoutes, lintOpenApi, toolRoutes, toolsRun } from '../src/kit/testing/index.js'
+import { cliGaps, guideGaps, guideRoutes, lintOpenApi, toolRoutes, toolsRun } from '../src/kit/testing/index.js'
 import { fakeUpstream, NOW } from './fixtures/open-meteo.js'
 
 const GUIDE_DIR = fileURLToPath(new URL('../guide', import.meta.url))
@@ -23,6 +23,7 @@ describe('the API', () => {
   it('documents every route to the standard, and every tool lands on one', async () => {
     expect(lintOpenApi(await doc())).toEqual([])
     expect(toolRoutes(TOOLS, await doc())).toEqual([])
+    expect(cliGaps({ tools: TOOLS })).toEqual([])
   })
 
   it('runs every MCP tool against its route', async () => {

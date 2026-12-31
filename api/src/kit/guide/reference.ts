@@ -2,13 +2,14 @@
  * The parts of the agent guide that must never drift from the code, written from the code: every operation from the
  * OpenAPI document, every MCP tool with the route it calls, every playbook in the skill folder, and how to get
  * unstuck. Guide templates place them with `{{api.endpoints}}`, `{{api.tag.<slug>}}`, `{{api.unblock}}`,
- * `{{api.operations}}`, `{{mcp.tools}}`, `{{mcp.count}}`, `{{mcp.resources}}` and `{{skills.<name>.playbooks}}`; `serveGuide` fills them.
+ * `{{api.operations}}`, `{{mcp.tools}}`, `{{mcp.count}}`, `{{mcp.resources}}`, `{{mcp.toolsets}}` and `{{skills.<name>.playbooks}}`; `serveGuide` fills them.
  *
  * @example
- * endpointsMarkdown(doc)             // ### Search … - `GET /api/v1/search/screens?q=…` — Screens for a description. …
- * toolRoute(tool, doc)               // { method: 'GET', path: '/api/v1/search/screens', operationId: 'searchScreens' }
+ * endpointsMarkdown(doc)             // ### Search … - `GET /api/v1/search/recipes?q=…` — Recipes for a description. …
+ * toolRoute(tool, doc)               // { method: 'GET', path: '/api/v1/search/recipes', operationId: 'searchRecipes' }
  */
-import type { ResourceLike, ToolLike } from '../core/discovery.js'
+import { cliOf, PLACEHOLDER_AT, resourceCli, toolCli } from '../core/cli.js'
+import type { ResourceLike, ToolLike, ToolsetSummary } from '../core/discovery.js'
 
 type Schema = { type?: string | string[]; enum?: unknown[]; default?: unknown; example?: unknown; description?: string; items?: Schema; minimum?: number; maximum?: number; anyOf?: Schema[]; $ref?: string; properties?: Record<string, Schema>; additionalProperties?: unknown }
 type Parameter = { name: string; in: string; required?: boolean; description?: string; example?: unknown; schema?: Schema }
@@ -118,12 +119,11 @@ export const endpointsByTag = (doc: OpenApiDoc) =>
 
 // ---- MCP tools ----
 
-/** Runs a tool's `call` with placeholder arguments (`{name}`) to see the route it hits, then finds that operation. */
+/** Runs a tool's `call` with placeholder arguments and mount parameters (`{name}`) to see the route it hits, then finds that operation. */
 export const toolRoute = (tool: ToolLike, doc: OpenApiDoc) => {
-  const placeholders = new Proxy({}, { get: (_, key) => (typeof key === 'string' ? `{${key}}` : undefined) })
   let call: { method?: string; path: string }
   try {
-    call = tool.call(placeholders as never)
+    call = tool.call(PLACEHOLDER_AT.params as never, PLACEHOLDER_AT)
   } catch {
     return null
   }
@@ -146,6 +146,49 @@ export const toolsMarkdown = (tools: ToolLike[], doc: OpenApiDoc) =>
     })
     .join('\n')
 
+/**
+ * One line per toolset: its size, the URL that selects it and its tools, then the URL with every tool. A server
+ * whose tools are all in `core` gets one line.
+ *
+ * @example
+ * toolsetsMarkdown('https://mail.example/mcp', [{ name: 'core', tools: ['create_address'], bytes: 900 }, …], 30)
+ * // → '- **`core`** — 1 tool, ~1 KB: `https://mail.example/mcp?tools=core` — create_address\n…\n- **every tool** — 30 tools: `https://mail.example/mcp`'
+ */
+export const toolsetsMarkdown = (endpoint: string, toolsets: ToolsetSummary[], count: number) =>
+  toolsets.length > 1
+    ? [
+        ...toolsets.map((set) => `- **\`${set.name}\`** — ${set.tools.length} tool${set.tools.length === 1 ? '' : 's'}, ~${Math.max(1, Math.round(set.bytes / 1000))} KB: \`${endpoint}?tools=${set.name}\` — ${set.tools.join(', ')}`),
+        `- **every tool** — ${count} tools: \`${endpoint}\` (or \`?tools=all\`)`,
+      ].join('\n')
+    : `One set: all ${count} tools at \`${endpoint}\`.`
+
+/** A command as the CLI snapshot (`commands.json`) holds it: enough to list it. */
+export type CliCommandLike = { name: string; positional: string[]; summary: string; tool?: string; uriTemplate?: string; job?: string }
+/** What the CLI needs of a job to list it. */
+export type CliJobLine = { name: string; summary: string; args: Record<string, { positional?: boolean }> }
+
+/**
+ * One line per command of the app's CLI, jobs first: the command with its positional arguments, what it does, and the
+ * MCP tool (or resource, or "job") behind it. From the tools, resources and jobs, or from the snapshot's `commands`.
+ * Without the bin's name, which the guide writes around it.
+ *
+ * @example
+ * cliMarkdown({ commands: snapshot.commands }) // → '- `signup` — Make an address and wait for its code (job)\n- `mail wait <address>` — …'
+ */
+export const cliMarkdown = ({ tools = [], resources = [], jobs = [], commands }: { tools?: ToolLike[]; resources?: ResourceLike[]; jobs?: CliJobLine[]; commands?: CliCommandLike[] }) => {
+  const listed: CliCommandLike[] = commands ?? [
+    ...jobs.map((job) => ({ name: job.name, job: job.name, summary: job.summary, positional: Object.entries(job.args).filter(([, arg]) => arg.positional).map(([key]) => key) })),
+    ...tools.map((tool) => ({ ...(tool.input ? cliOf(tool as ToolLike & { input: { shape: Record<string, unknown> } }) : toolCli({ name: tool.name, cli: tool.cli, keys: [] })), summary: tool.title ?? firstSentence(tool.description), tool: tool.name })),
+    ...resources.flatMap((resource) => (resource.name ? [{ ...resourceCli({ name: resource.name, uriTemplate: resource.uriTemplate, cli: resource.cli }), summary: resource.title, uriTemplate: resource.uriTemplate }] : [])),
+  ]
+  // Jobs first in the app's own order (the sort keeps it), then the rest by name
+  const order = (a: CliCommandLike, b: CliCommandLike) => (a.job && !b.job ? -1 : b.job && !a.job ? 1 : a.job ? 0 : a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
+  return [...listed]
+    .sort(order)
+    .map((command) => `- \`${command.name}${command.positional.map((key) => ` <${key}>`).join('')}\` — ${command.summary} (${command.job ? 'job' : `\`${command.tool ?? command.uriTemplate}\``})`)
+    .join('\n')
+}
+
 /** One line per MCP resource: its URI template and what attaching it gives. */
 export const resourcesMarkdown = (resources: ResourceLike[]) => resources.map((resource) => `- \`${resource.uriTemplate}\` — ${resource.title}: ${resource.description.replace(/\s+/g, ' ').trim()}`).join('\n')
 
@@ -157,7 +200,7 @@ export const playbookSummary = (markdown: string) => ({
   purpose: markdown.replace(/^---[\s\S]*?---/, '').split(/\n\s*\n/).map((part) => part.trim()).find((part) => part && !part.startsWith('#'))?.replace(/\s+/g, ' ') ?? '',
 })
 
-/** `- [Plan an app like X](/skills/folio/references/plan-app-like.md): …` for every playbook of one skill. */
+/** `- [Plan a week](/skills/cookbook/references/plan-a-week.md): …` for every playbook of one skill. */
 export const playbooksMarkdown = (files: Map<string, string>, skill: string) =>
   [...files.entries()]
     .filter(([path]) => path.startsWith(`skills/${skill}/references/`) && path.endsWith('.md'))
@@ -191,14 +234,18 @@ export const unblockMarkdown = (origin: string) => {
 }
 
 /** Everything generated, keyed the way guide templates name it. */
-export const generatedVars = ({ origin, doc, tools, resources, files }: { origin: string; doc: OpenApiDoc; tools?: ToolLike[]; resources?: ResourceLike[]; files: Map<string, string> }) => {
+export const generatedVars = ({ origin, doc, tools, resources, toolsets, mcpPath = '/mcp', commands, files }: { origin: string; doc: OpenApiDoc; tools?: ToolLike[]; resources?: ResourceLike[]; toolsets?: ToolsetSummary[]; mcpPath?: string; commands?: CliCommandLike[]; files: Map<string, string> }) => {
   const skills = [...new Set([...files.keys()].flatMap((path) => path.match(/^skills\/([^/]+)\/SKILL\.md$/)?.[1] ?? []))]
   return {
     api: { endpoints: endpointsMarkdown(doc), tag: endpointsByTag(doc), unblock: unblockMarkdown(origin), operations: operationsOf(doc).length },
-    mcp: { tools: tools ? toolsMarkdown(tools, doc) : '', count: tools?.length ?? 0, resources: resources?.length ? resourcesMarkdown(resources) : 'None.' },
+    mcp: { tools: tools ? toolsMarkdown(tools, doc) : '', count: tools?.length ?? 0, resources: resources?.length ? resourcesMarkdown(resources) : 'None.', toolsets: tools ? toolsetsMarkdown(origin + mcpPath, toolsets ?? [], tools.length) : '' },
     skills: Object.fromEntries(skills.map((name) => [name, { playbooks: playbooksMarkdown(files, name) }])),
+    cli: { commands: commands || tools ? cliMarkdown({ tools, resources, commands }) : '' },
   }
 }
 
+/** `{{brand.name}}`, `{{brand.title}}`, `{{brand.description}}`: what a guide may say of the app's brand. @example brandVars(BRAND).title */
+export const brandVars = ({ name, title, description }: { name: string; title: string; description: string }) => ({ name, title, description })
+
 /** Template names the kit fills itself; `guideGaps` doesn't ask the app for them. */
-export const GENERATED_ROOTS = ['origin', 'api', 'mcp', 'skills'] as const
+export const GENERATED_ROOTS = ['origin', 'api', 'mcp', 'skills', 'cli'] as const

@@ -11,6 +11,7 @@ const summarize = ({ affiliate, _embedded }: Devices) =>
 export const DEVICES_TOOLS = [
   mcpTool({
     name: 'list_devices',
+    cli: { name: 'device list', examples: [{ run: 'device list', about: 'List boards and firmware availability' }] },
     title: 'Boards',
     description: 'The desk displays the Almanac firmware runs on (firmware ready) or is drawn for (firmware planned), each with where to buy it and the setup page.',
     input: z.object({}),
