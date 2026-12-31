@@ -18,6 +18,7 @@ const summarize = (today: Today) => {
 export const TODAY_TOOLS = [
   mcpTool({
     name: 'get_today',
+    cli: { name: 'today view', examples: [{ run: 'today view --city Berlin', about: 'Look up today in Berlin' }] },
     title: 'Today at a place',
     description: 'Today at one place: local date and Hijri date, the five prayer times with sunrise, the moon phase and the current weather. Give `lat` and `lon` (with `tz` when known) or `city`; a call through MCP carries no location of its own.',
     input: z.object({

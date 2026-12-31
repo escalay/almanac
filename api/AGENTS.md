@@ -2,7 +2,7 @@
 
 One keyless HTTP route, `GET /api/v1/today`, that describes today at a place (clock and zone, Gregorian and Hijri
 date, Muslim prayer times, sun and moon, weather) in one small JSON document for ESP32 desk displays and agents. Built
-on [agent-api-kit](https://github.com/AbdallahAHO/agent-api-kit) v1.7.0, Cloudflare Workers only, no database.
+on [api-kit](https://github.com/escalay/api-kit) v1.51.1, Cloudflare Workers only, no database.
 
 **The contract devices are written against is [docs/device-contract.md](docs/device-contract.md).** A change to the
 response is a change to that file and to firmware; fields are only ever added (`/api/v1` is a promise).
